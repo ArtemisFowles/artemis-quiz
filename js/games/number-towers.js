@@ -40,7 +40,7 @@
     let board = saved || shuffled(), start = board, pool = null;
     let phase = 'thinking'; // thinking, bidding, trying, stuck, over, showing
     let flying = false;     // blocks are in the air
-    let q = null;           // { goal, fewest, solution }
+    let q = null;           // { goal, fewest, solution, height }
     let teams = [], bids = {}, order = [], failed = [], turn = 0, used = [], held = null, message = '';
     let round = 0;
 
@@ -63,14 +63,18 @@
       })());
     }
 
-    // The goals for a board: { moves: [{ goal, fewest, solution }] }. Kept until the board
+    // The goals for a board: { moves: [{ goal, fewest, solution, height }] }. Kept until the board
     // changes, so a question nobody solves is followed by another from the same pool.
     function poolFor(b) {
       if (pool?.board === b) return pool.goals;
       const mine = pool = { board: b }, wanted = () => pool === mine;
       return mine.goals = (async () => {
         const faces = facesOf(b), result = await run(search(faces, SEARCH), wanted), goals = {};
-        const entry = goal => ({ goal, fewest: result.found.get(goal).moves, solution: route(faces, result, goal) });
+        const entry = goal => {
+          const solution = route(faces, result, goal);
+          const end = solution.reduce((x, m) => move(x, m.from, m.count, m.to), faces);
+          return { goal, fewest: solution.length, solution, height: end.find(t => total(t) === goal).length };
+        };
         for (let moves = SHORTEST; moves <= SEARCH; moves++) {
           const all = mix([...result.found].filter(([v, f]) => f.moves === moves && v > 0 && v <= maxGoal(moves)).map(([v]) => v));
           if (all.length) goals[moves] = all.slice(0, PER_LENGTH).map(entry);
@@ -159,10 +163,10 @@
 
     function draw() {
       const trying = phase === 'trying' && !flying, t = order[turn], bidOf = t && bids[t.id].moves;
-      $('h2').textContent = q ? `Make ${q.goal}` : 'Number Towers';
+      $('h2').innerHTML = q ? `Make ${q.goal} <small>${q.height} block${q.height === 1 ? '' : 's'} high</small>` : 'Number Towers';
       $('.rule').textContent = {
         thinking: 'Working out the next question…',
-        bidding: 'How many moves do you need? The lowest bid goes first.',
+        bidding: 'How many moves? The lowest bid goes first.',
         trying: flying ? t && `${t.name}: move ${used.length} of ${bidOf}.` : held ? `Holding ${held.count}. Choose a tower: the top block goes down first.`
           : t && `${t.name}: ${plural(bidOf - used.length)} left of ${bidOf}. Choose a block to lift it and all above it.`,
         stuck: t && `${t.name} are out of moves.`,

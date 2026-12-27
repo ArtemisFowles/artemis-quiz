@@ -96,6 +96,7 @@ body:has(.towers){background:radial-gradient(90vw 50vh at 50% -18vh,#4a3a8c,tran
 @media(max-width:600px){.target .base{font-size:.8rem}}
 .goal{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.4rem}
 .goal h2{font-size:clamp(2.3rem,5vw,3.8rem)}.goal p{flex:1 1 16rem}
+.goal small{font:600 .42em Figtree,system-ui,sans-serif;color:var(--lamp);white-space:nowrap;margin-left:.3em}
 .bids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.3rem),1fr));gap:.6rem}
 .bids>div{border-top:.25rem solid var(--team);padding-top:.35rem;display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .4rem;align-items:center;text-align:center}
 .bids b{grid-column:1/-1;text-align:start;color:var(--team)}

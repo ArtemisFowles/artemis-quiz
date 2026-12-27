@@ -17,6 +17,8 @@ A tower is worked from top to bottom: 7, then +3, then ×2 makes 20. It is valid
 
 One move lifts any number of blocks off the top of a tower and puts them on another, which reverses their order. Teams bid how many moves they need to make the goal on any one tower. The lowest bid goes first (the earlier one, if tied).
 
+The question also gives the height of the tower in the game's own solution. That is a hint, not a rule: the goal counts at any height.
+
 The host can turn on **Tower values** to show each tower's current value. It is off to begin with.
 
 - Goal made: 100 points, plus 50 for using the fewest possible moves. The board stays as they left it.
