@@ -22,6 +22,18 @@
     return rest.reduce(apply, top.n);
   }
 
+  // A goal is a total made by a tower of a certain height. The two are packed into one
+  // whole number, so that goals can be looked up quickly.
+  const goalId = (sum, height) => sum * 32 + height;
+  const readGoal = id => {
+    const height = ((id % 32) + 32) % 32;
+    return { total: (id - height) / 32, height };
+  };
+  const meets = (tower, id) => {
+    const sum = total(tower);
+    return sum !== null && goalId(sum, tower.length) === id;
+  };
+
   // Which tower is which makes no difference to the totals, so boards that differ only in
   // the order of their towers count as one. There are always four towers, so a fixed set
   // of swaps sorts them; far quicker than sort().
@@ -53,7 +65,7 @@
     }
   }
 
-  // Calls visit(total, from, cut, to) for every move that makes a valid tower. There are
+  // Calls visit(goalId, from, cut, to) for every move that makes a valid tower. There are
   // very few, which is what keeps the search quick. In each tower the move either
   //  - lifts from its highest plain number up, flipping that number to the top of a tower
   //    that has none, or
@@ -67,7 +79,7 @@
       if (low < s.length - 1) {
         let sum = blockAt(s, low).n;
         for (let i = low - 1; i >= 0; i--) sum = apply(sum, blockAt(s, i));
-        visit(sum, from, low + 1, from ? 0 : 1);
+        visit(goalId(sum, low + 1), from, low + 1, from ? 0 : 1);
       }
       let high = s.length - 1;
       while (blockAt(s, high).op) high--;
@@ -81,17 +93,17 @@
           if (!b.op) break;
           sum = apply(sum, b);
         }
-        if (i < 0) visit(sum, from, high, to);
+        if (i < 0) visit(goalId(sum, s.length - high + t[to].length), from, high, to);
       }
     }
   }
 
   // Works outwards from the board: everything 1 move away, then 2, and so on. The first
-  // time a total turns up is therefore the fewest moves that can make it.
+  // time a goal turns up is therefore the fewest moves that can make it.
   // Boards are only kept up to two moves short of maxMoves (3 or more). The last two
   // moves are looked at and forgotten, as there are far too many to hold.
   // This is a generator so that the page can pause it and stay responsive.
-  // Returns found: Map(total -> { moves, key }), and what route() and probe() need.
+  // Returns found: Map(goalId -> { moves, key }), and what route() and probe() need.
   function* search(towers, maxMoves) {
     const faces = [...new Set(towers.flat())], blocks = faces.map(parse);
     const encode = board => board.map(t => t.map(f => String.fromCharCode(97 + faces.indexOf(f))).join(''));
@@ -99,20 +111,20 @@
     const start = keyOf(encode(towers)), parents = new Map([[start, null]]), found = new Map();
     for (const t of towers) {
       const v = total(t);
-      if (v !== null) found.set(v, { moves: 0, key: start });
+      if (v !== null) found.set(goalId(v, t.length), { moves: 0, key: start });
     }
-    // Notes every new total one move on from board, reached by the given keys in turn.
+    // Notes every new goal one move on from board, reached by the given keys in turn.
     const finish = (board, moves, trail, wanted) => {
       let hit = null;
-      eachFinish(board, blockAt, (v, from, cut, to) => {
-        if (found.has(v) || (wanted && !wanted(v))) return;
+      eachFinish(board, blockAt, (id, from, cut, to) => {
+        if (found.has(id) || (wanted && !wanted(id))) return;
         const after = board.slice();
         after[from] = board[from].slice(0, cut);
         after[to] = board[to] + [...board[from].slice(cut)].reverse().join('');
         const keys = [...trail().map(keyOf), keyOf(after)];
         for (let i = 1; i < keys.length; i++) if (!parents.has(keys[i])) parents.set(keys[i], keys[i - 1]);
-        found.set(v, { moves, key: keys.at(-1) });
-        hit = v;
+        found.set(id, { moves, key: keys.at(-1) });
+        hit = id;
       });
       return hit;
     };
@@ -121,11 +133,13 @@
       const next = [], keep = moves <= maxMoves - 2;
       for (const key of layer) {
         const board = key.split('|');
-        finish(board, moves, () => [board]);
         if (keep) eachMove(board, after => {
           const k = keyOf(after);
           if (!parents.has(k)) { parents.set(k, key); next.push(k); }
         });
+        // Only after the line above: finish() records boards too, and one that is already
+        // recorded would never be explored.
+        finish(board, moves, () => [board]);
         if (++count % 50 === 0) yield;
       }
       if (keep) layer = next;
@@ -138,7 +152,7 @@
     return { found, parents, finish, layer, maxMoves, keyOf: b => keyOf(encode(b)) };
   }
 
-  // Looks for a goal that needs exactly one move more than search() covered. Any total
+  // Looks for a goal that needs exactly one move more than search() covered. Any goal
   // that search() missed cannot be made in maxMoves, so one met here, a single move
   // further out, needs exactly maxMoves + 1. Tries boards at random until it finds one;
   // the caller stops it when time is up.
@@ -155,10 +169,10 @@
     }
   }
 
-  // The moves [{ from, count, to }] that take this board to a total that has been found.
-  function route(towers, result, goal) {
+  // The moves [{ from, count, to }] that take this board to a goal that has been found.
+  function route(towers, result, id) {
     const keys = [];
-    for (let k = result.found.get(goal).key; k !== null; k = result.parents.get(k)) keys.unshift(k);
+    for (let k = result.found.get(id).key; k !== null; k = result.parents.get(k)) keys.unshift(k);
     const moves = [];
     let board = towers;
     for (const key of keys.slice(1)) {
@@ -176,7 +190,7 @@
     return moves;
   }
 
-  const api = { move, total, search, probe, route };
+  const api = { move, total, goalId, readGoal, meets, search, probe, route };
   if (typeof module !== 'undefined') module.exports = api;
   else root.NumberTowers = api;
 })(this);

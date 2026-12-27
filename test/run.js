@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { createState } = require('../js/state.js');
 const { makePuzzle, solutions } = require('../js/games/lineup.js');
-const { move, total, search, probe, route } = require('../js/games/number-towers-solver.js');
+const { move, total, goalId, readGoal, meets, search, probe, route } = require('../js/games/number-towers-solver.js');
 
 const before = [['x', 'A', 'B', 'C'], [], [], ['y']];
 assert.deepStrictEqual(move(before, 0, 3, 3), [['x'], [], [], ['y', 'C', 'B', 'A']], 'lifted blocks land in reverse');
@@ -18,6 +18,10 @@ assert.strictEqual(total(tower('7', '+3', '4')), null, 'only one plain number');
 assert.strictEqual(total(tower('5')), 5);
 assert.strictEqual(total([]), null);
 
+assert.deepStrictEqual(readGoal(goalId(-9, 5)), { total: -9, height: 5 });
+assert.ok(meets(tower('7', '+3', '×2'), goalId(20, 3)));
+assert.ok(!meets(tower('7', '+3', '×2'), goalId(20, 4)), 'the height must match too');
+
 function solve(board, maxMoves) {
   const g = search(board, maxMoves);
   for (;;) { const r = g.next(); if (r.done) return r.value; }
@@ -30,7 +34,10 @@ const seen = new Set([JSON.stringify(board)]);
 for (let d = 0; d <= 3; d++) {
   const next = [];
   for (const b of layer) {
-    b.map(total).forEach(v => { if (v !== null && !plain.has(v)) plain.set(v, d); });
+    b.forEach(t => {
+      const v = total(t), id = goalId(v, t.length);
+      if (v !== null && !plain.has(id)) plain.set(id, d);
+    });
     for (let f = 0; f < 4; f++) for (let c = 1; c <= b[f].length; c++) for (let t = 0; t < 4; t++) {
       const after = move(b, f, c, t), k = JSON.stringify(after);
       if (!seen.has(k)) { seen.add(k); next.push(after); }
@@ -45,20 +52,20 @@ for (const [goal, f] of result.found) {
   const moves = route(board, result, goal);
   assert.strictEqual(moves.length, f.moves);
   const end = moves.reduce((b, m) => move(b, m.from, m.count, m.to), board);
-  assert.ok(end.map(total).includes(goal), 'every solution really makes its goal');
+  assert.ok(end.some(t => meets(t, goal)), 'every solution makes its number at its height');
 }
 
 // The real 16 blocks: a goal found by probe() needs exactly one move more than the search.
 const full = [['×7', '−2'], ['+2', '2', '−3', '×5'], ['+7', '×3', '5'], ['+3', '×2', '7', '−7', '+5', '3', '−5']];
 const nearer = solve(full, 3), further = solve(full, 4);
 nearer.found.forEach((f, v) => assert.strictEqual(further.found.get(v).moves, f.moves));
-const hunt = probe(nearer, v => v >= 1 && v <= 100);
+const hunt = probe(nearer, id => readGoal(id).total >= 1 && readGoal(id).total <= 100);
 let hit;
 do hit = hunt.next(); while (!hit.done);
 assert.strictEqual(further.found.get(hit.value).moves, 4);
 const four = route(full, nearer, hit.value);
 assert.strictEqual(four.length, 4);
-assert.ok(four.reduce((b, m) => move(b, m.from, m.count, m.to), full).map(total).includes(hit.value));
+assert.ok(four.reduce((b, m) => move(b, m.from, m.count, m.to), full).some(t => meets(t, hit.value)));
 
 const mem = {}, storage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
 const s = createState(storage);

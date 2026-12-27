@@ -17,14 +17,14 @@ A tower is worked from top to bottom: 7, then +3, then ×2 makes 20. It is valid
 
 One move lifts any number of blocks off the top of a tower and puts them on another, which reverses their order. Teams bid how many moves they need to make the goal on any one tower. The lowest bid goes first (the earlier one, if tied).
 
-The question also gives the height of the tower in the game's own solution. That is a hint, not a rule: the goal counts at any height.
+A goal is a number and a height, such as 62 in a tower exactly 8 blocks high. Making the number at any other height does not count.
 
 The host can turn on **Tower values** to show each tower's current value. It is off to begin with.
 
 - Goal made: 100 points, plus 50 for using the fewest possible moves. The board stays as they left it.
 - Goal missed: lose a lantern, the board goes back, and the next lowest bid tries.
 
-Before each question, `js/games/number-towers-solver.js` makes a pool of up to 16 goals, up to four each needing 3, 4, 5 and 6 moves, and one is picked at random. It checks everything within 5 moves of the current board, so the fewest moves is exact; a 6-move goal is one that check missed and a further random search reached. On the boards tested, every goal from 1 to 100 can be made in 5 moves or fewer, so 5-move goals go up to 200 and 6-move goals up to 300. The blocks and limits are at the top of `js/games/number-towers.js`.
+Before each question, `js/games/number-towers-solver.js` makes a pool of up to 16 goals, up to four each needing 3, 4, 5 and 6 moves, and one is picked at random. It checks everything within 5 moves of the current board, so the fewest moves is exact; a 6-move goal is one that check missed and a further random search reached. Goals go from 1 to 100. The blocks and limits are at the top of `js/games/number-towers.js`.
 
 ## Add a game
 

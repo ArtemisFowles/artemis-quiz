@@ -7,12 +7,10 @@
   // Every goal within SEARCH moves is found, so the fewest moves is exact. Goals one move
   // longer than that are then hunted for, for at most HUNT_MS.
   const SHORTEST = 3, SEARCH = 5, PER_LENGTH = 4, HUNT_MS = 1000;
-  // With these blocks nearly everything up to 100 can be made in 5 moves, so the longest
-  // goals have to be bigger numbers.
-  const maxGoal = moves => moves > SEARCH ? 300 : moves === SEARCH ? 200 : 100;
+  const MAX_GOAL = 100, MIN_HEIGHT = 2;
   const MAX_BID = 12, WIN = 100, BONUS = 50;
 
-  const { move, total, search, probe, route } = NumberTowers;
+  const { move, total, readGoal, meets, search, probe, route } = NumberTowers;
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const mix = a => {
     a = [...a];
@@ -40,8 +38,8 @@
     let board = saved || shuffled(), start = board, pool = null;
     let phase = 'thinking'; // thinking, bidding, trying, stuck, over, showing
     let flying = false;     // blocks are in the air
-    let q = null;           // { goal, fewest, solution, height }
-    let teams = [], bids = {}, order = [], failed = [], turn = 0, used = [], held = null, message = '';
+    let q = null;           // { id, total, height, fewest, solution }
+    let teams = [], bids = {}, order = [], failed = [], turn = 0, used = [], held = null, message = '', note = '';
     let round = 0;
 
     el.innerHTML = `<div class="goal"><h2></h2><p class="rule" aria-live="polite"></p></div>
@@ -63,25 +61,25 @@
       })());
     }
 
-    // The goals for a board: { moves: [{ goal, fewest, solution, height }] }. Kept until the board
+    // The goals for a board: { moves: [{ id, total, height, fewest, solution }] }. Kept until the board
     // changes, so a question nobody solves is followed by another from the same pool.
     function poolFor(b) {
       if (pool?.board === b) return pool.goals;
       const mine = pool = { board: b }, wanted = () => pool === mine;
       return mine.goals = (async () => {
         const faces = facesOf(b), result = await run(search(faces, SEARCH), wanted), goals = {};
-        const entry = goal => {
-          const solution = route(faces, result, goal);
-          const end = solution.reduce((x, m) => move(x, m.from, m.count, m.to), faces);
-          return { goal, fewest: solution.length, solution, height: end.find(t => total(t) === goal).length };
+        const suits = id => {
+          const g = readGoal(id);
+          return g.total > 0 && g.total <= MAX_GOAL && g.height >= MIN_HEIGHT;
         };
+        const entry = id => ({ id, ...readGoal(id), solution: route(faces, result, id), fewest: result.found.get(id).moves });
         for (let moves = SHORTEST; moves <= SEARCH; moves++) {
-          const all = mix([...result.found].filter(([v, f]) => f.moves === moves && v > 0 && v <= maxGoal(moves)).map(([v]) => v));
+          const all = mix([...result.found].filter(([id, f]) => f.moves === moves && suits(id)).map(([id]) => id));
           if (all.length) goals[moves] = all.slice(0, PER_LENGTH).map(entry);
         }
         const hunted = [], end = performance.now() + HUNT_MS, longest = SEARCH + 1;
         while (hunted.length < PER_LENGTH && performance.now() < end) {
-          const goal = await run(probe(result, v => v > 0 && v <= maxGoal(longest)), wanted, end - performance.now());
+          const goal = await run(probe(result, suits), wanted, end - performance.now());
           if (goal === null) break;
           hunted.push(entry(goal));
         }
@@ -95,7 +93,7 @@
       if (!api.teams().length) return api.replay();
       const id = ++round;
       phase = 'thinking'; q = null; held = null; used = [];
-      start = saved = board;
+      start = saved = board; note = '';
       draw();
       const goals = await poolFor(board);
       if (id !== round) return;
@@ -126,7 +124,7 @@
       const t = order[turn];
       failed.push(t.id);
       api.score([{ id: t.id, lives: -1 }]);
-      board = start; used = []; held = null; turn++;
+      board = start; used = []; held = null; note = ''; turn++;
       if (turn < order.length) phase = 'trying';
       else { phase = 'over'; message = `Nobody made it. It takes ${plural(q.fewest)}.`; }
       draw();
@@ -137,7 +135,9 @@
       held = null;
       await fly(m);
       if (!el.isConnected) return;
-      if (facesOf(board).some(x => total(x) === q.goal)) {
+      const right = facesOf(board).find(x => total(x) === q.total);
+      note = right ? `That is ${q.total}, but ${right.length} high, not ${q.height}. ` : '';
+      if (facesOf(board).some(x => meets(x, q.id))) {
         const best = used.length === q.fewest, points = WIN + (best ? BONUS : 0);
         phase = 'over';
         message = `${t.name} made it in ${plural(used.length)}${best ? ', the fewest possible' : ''}: ${points} points.${best ? '' : ` It could be done in ${q.fewest}.`}`;
@@ -163,13 +163,13 @@
 
     function draw() {
       const trying = phase === 'trying' && !flying, t = order[turn], bidOf = t && bids[t.id].moves;
-      $('h2').innerHTML = q ? `Make ${q.goal} <small>${q.height} block${q.height === 1 ? '' : 's'} high</small>` : 'Number Towers';
+      $('h2').innerHTML = q ? `Make ${q.total} <small>exactly ${q.height} blocks high</small>` : 'Number Towers';
       $('.rule').textContent = {
         thinking: 'Working out the next question…',
-        bidding: 'How many moves? The lowest bid goes first.',
+        bidding: 'How many moves? Lowest bid goes first.',
         trying: flying ? t && `${t.name}: move ${used.length} of ${bidOf}.` : held ? `Holding ${held.count}. Choose a tower: the top block goes down first.`
-          : t && `${t.name}: ${plural(bidOf - used.length)} left of ${bidOf}. Choose a block to lift it and all above it.`,
-        stuck: t && `${t.name} are out of moves.`,
+          : t && `${note}${t.name}: ${plural(bidOf - used.length)} left of ${bidOf}. Choose a block to lift it and all above it.`,
+        stuck: t && `${note}${t.name} are out of moves.`,
         over: message,
         showing: q && `It can be done in ${plural(q.fewest)}.`,
       }[phase];
@@ -178,7 +178,7 @@
       box.className = `towers ${trying ? 'live' : ''} ${phase === 'over' ? 'settled' : ''}`;
       box.innerHTML = board.map((tower, i) => {
         const target = held && held.from !== i, lift = held && !target ? tower.length - held.count : Infinity;
-        const sum = total(tower.map(b => b.face)), made = q && !flying && sum === q.goal, off = trying ? '' : 'disabled';
+        const sum = total(tower.map(b => b.face)), made = q && !flying && meets(tower.map(b => b.face), q.id), off = trying ? '' : 'disabled';
         return `<div class="tower ${target ? 'target' : ''} ${made ? 'made' : ''}" data-tower="${i}">
           ${tower.map((b, j) => `<button class="block ${j >= lift ? 'held' : ''} ${KINDS[b.face[0]] || 'number'}" data-id="${b.id}" data-level="${j}" ${off}
             aria-label="${b.face}, tower ${i + 1}, level ${j + 1}">${b.face}</button>`).join('')}
@@ -264,7 +264,7 @@
 
     const acts = {
       ask, miss, try: startTrying, show: showSolution,
-      back() { board = used.pop(); held = null; phase = 'trying'; draw(); },
+      back() { board = used.pop(); held = null; note = ''; phase = 'trying'; draw(); },
       shuffle() { board = shuffled(); ask(); },
       totals() {
         showTotals = !showTotals;
