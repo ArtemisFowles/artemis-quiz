@@ -6,7 +6,9 @@
   // Before each question a pool of goals is made: PER_LENGTH goals for each number of moves.
   // Every goal within SEARCH moves is found, so the fewest moves is exact. Goals one move
   // longer than that are then hunted for, for at most HUNT_MS.
-  const SHORTEST = 3, SEARCH = 5, PER_LENGTH = 4, HUNT_MS = 1000;
+  const SHORTEST = 2, SEARCH = 5, PER_LENGTH = 5, HUNT_MS = 1000;
+  // The fewest and most moves a goal can need. The class only sees the names.
+  const LEVELS = { Easy: [2, 3], Medium: [3, 5], Hard: [4, 6] };
   const MAX_GOAL = 100, MIN_HEIGHT = 2, MAX_HEIGHT = 8;
   const MAX_BID = 12, WIN = 100, BONUS = 50;
 
@@ -32,6 +34,10 @@
   let showTotals = false; // off unless the host turns it on
   try { showTotals = localStorage.getItem(SETTING) === 'on'; } catch { /* keep the default */ }
 
+  const LEVEL_SETTING = 'artemis-quiz-tower-level';
+  let level = 'Medium';
+  try { if (Object.hasOwn(LEVELS, localStorage.getItem(LEVEL_SETTING))) level = localStorage.getItem(LEVEL_SETTING); } catch { /* keep the default */ }
+
   let saved = null; // the board carries over from question to question, and between visits
 
   function mount(el, api) {
@@ -43,6 +49,7 @@
     let round = 0;
 
     el.innerHTML = `<div class="goal"><h2></h2><p class="rule" aria-live="polite"></p></div>
+      <div class="levels" role="group" aria-label="Difficulty">${Object.keys(LEVELS).map(l => `<button data-ease="${l}">${l}</button>`).join('')}</div>
       <div class="towers"></div><div class="bids"></div><p class="actions"></p>`;
     const $ = s => el.querySelector(s), box = $('.towers');
 
@@ -97,8 +104,8 @@
       draw();
       const goals = await poolFor(board);
       if (id !== round) return;
-      const lengths = Object.keys(goals);
-      if (!lengths.length) { pool = null; return ask(); } // every goal for this board has been asked
+      const [least, most] = LEVELS[level], lengths = Object.keys(goals).filter(n => n >= least && n <= most);
+      if (!lengths.length) { pool = null; return ask(); } // all asked already: make a new pool
       const length = pick(lengths);
       q = goals[length].pop();
       if (!goals[length].length) delete goals[length];
@@ -166,7 +173,7 @@
       $('h2').innerHTML = q ? `Make ${q.total} <small>exactly ${q.height} blocks high</small>` : 'Number Towers';
       $('.rule').textContent = {
         thinking: 'Working out the next question…',
-        bidding: 'How many moves? Lowest bid goes first.',
+        bidding: 'How many moves? Lowest bid first.',
         trying: flying ? t && `${t.name}: move ${used.length} of ${bidOf}.` : held ? `Holding ${held.count}. Choose a tower: the top block goes down first.`
           : t && `${note}${t.name}: ${plural(bidOf - used.length)} left of ${bidOf}. Choose a block to lift it and all above it.`,
         stuck: t && `${note}${t.name} are out of moves.`,
@@ -174,6 +181,7 @@
         showing: q && `It can be done in ${plural(q.fewest)}.`,
       }[phase];
 
+      el.querySelectorAll('[data-ease]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ease === level));
       box.style.setProperty('--rows', Math.max(8, ...board.map(x => x.length)));
       box.className = `towers ${trying ? 'live' : ''} ${phase === 'over' ? 'settled' : ''}`;
       box.innerHTML = board.map((tower, i) => {
@@ -276,6 +284,12 @@
     el.onclick = e => {
       const b = e.target.closest('button'), tower = e.target.closest('.tower');
       if (b?.dataset.act) return acts[b.dataset.act]();
+      if (b?.dataset.ease) {
+        level = b.dataset.ease;
+        try { localStorage.setItem(LEVEL_SETTING, level); } catch { /* lasts until the page closes */ }
+        // Before anyone starts moving blocks, swap the question now; otherwise from the next one.
+        return phase === 'bidding' || phase === 'thinking' ? ask() : draw();
+      }
       if (b?.dataset.bid) {
         bid(b.dataset.team, +b.dataset.bid);
         return el.querySelector(`[data-team="${b.dataset.team}"][data-bid="${b.dataset.bid}"]`).focus({ preventScroll: true });

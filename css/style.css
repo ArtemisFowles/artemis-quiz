@@ -106,3 +106,9 @@ body:has(.towers){background:radial-gradient(90vw 50vh at 50% -18vh,#4a3a8c,tran
 .bids .failed{opacity:.55}
 /* On a board, the way out sits in the corner so the game gets the height. */
 @media(min-width:801px){.page:has(.stage){position:relative}#leave{position:absolute;top:1.4rem;right:max(3vw,16px)}.stage>:first-child{padding-right:12rem}}
+.levels{display:flex;justify-self:start}
+.levels button{border-radius:0;margin-left:-2px}
+.levels :first-child{border-radius:.4em 0 0 .4em;margin-left:0}.levels :last-child{border-radius:0 .4em .4em 0}
+.levels [aria-pressed=true]{background:var(--moon);color:var(--deep);border-color:var(--moon)}
+/* Beside the towers where there is room, under the way out. */
+@media(min-width:1200px){.stage>.goal{padding-right:15.5rem}.levels{position:absolute;z-index:1;top:4.8rem;right:max(3vw,16px)}}
