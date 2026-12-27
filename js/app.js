@@ -97,10 +97,9 @@
       stage.innerHTML = '<h2>Every lantern is out</h2><p class="rule">Give a team a lantern back below, or end the game.</p>';
       return;
     }
-    let done = false;
     game.mount(stage, {
       teams: state.active,
-      finish(results) { if (!done) { done = true; state.apply(results); } },
+      score: state.apply,
       replay: () => play(game),
     });
   }

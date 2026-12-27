@@ -2,13 +2,51 @@
 const assert = require('assert');
 const { createState } = require('../js/state.js');
 const { makePuzzle, solutions } = require('../js/games/lineup.js');
-const { move } = require('../js/games/number-towers.js');
+const { move, total, search, route } = require('../js/games/number-towers-solver.js');
 
 const before = [['x', 'A', 'B', 'C'], [], [], ['y']];
 assert.deepStrictEqual(move(before, 0, 3, 3), [['x'], [], [], ['y', 'C', 'B', 'A']], 'lifted blocks land in reverse');
 assert.deepStrictEqual(move(before, 0, 4, 1)[1], ['C', 'B', 'A', 'x'], 'a whole tower can move to an empty one');
 assert.strictEqual(move(before, 0, 2, 0), before, 'blocks cannot go back on the same tower');
 assert.strictEqual(before[0].length, 4, 'the original is left alone, for undo');
+
+const tower = (...topToBottom) => topToBottom.reverse();
+assert.strictEqual(total(tower('7', '+3', '×2')), 20, 'worked from top to bottom');
+assert.strictEqual(total(tower('7', '×2', '+3')), 17);
+assert.strictEqual(total(tower('+3', '7')), null, 'must start with a plain number');
+assert.strictEqual(total(tower('7', '+3', '4')), null, 'only one plain number');
+assert.strictEqual(total(tower('7', '÷2')), null, 'no fractions');
+assert.strictEqual(total([]), null);
+
+function solve(board, maxMoves) {
+  const g = search(board, maxMoves);
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+// Check the solver against a plain search with none of its shortcuts.
+const board = [['7', '+3', '×2'], ['4', '−5'], ['+6', '×3'], ['−1']];
+const plain = new Map();
+let layer = [board];
+const seen = new Set([JSON.stringify(board)]);
+for (let d = 0; d <= 3; d++) {
+  const next = [];
+  for (const b of layer) {
+    b.map(total).forEach(v => { if (v !== null && !plain.has(v)) plain.set(v, d); });
+    for (let f = 0; f < 4; f++) for (let c = 1; c <= b[f].length; c++) for (let t = 0; t < 4; t++) {
+      const after = move(b, f, c, t), k = JSON.stringify(after);
+      if (!seen.has(k)) { seen.add(k); next.push(after); }
+    }
+  }
+  layer = next;
+}
+const result = solve(board, 7);
+const shallow = new Map([...result.found].filter(([, f]) => f.moves <= 3).map(([v, f]) => [v, f.moves]));
+assert.deepStrictEqual([...shallow].sort(), [...plain].sort(), 'fewest moves agrees with the plain search');
+for (const [goal, f] of result.found) {
+  const moves = route(board, result, goal);
+  assert.strictEqual(moves.length, f.moves);
+  const end = moves.reduce((b, m) => move(b, m.from, m.count, m.to), board);
+  assert.ok(end.map(total).includes(goal), 'every solution really makes its goal');
+}
 
 const mem = {}, storage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
 const s = createState(storage);

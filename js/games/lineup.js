@@ -56,7 +56,7 @@
         li.querySelector('em').textContent = isTrue(p.statements[i], p.culprit) ? 'Truth' : 'Lie';
       });
       el.querySelectorAll('.answers button').forEach(b => { b.disabled = true; });
-      api.finish(teams.map(t => answers[t.id] === p.culprit ? { id: t.id, points: 100 } : { id: t.id, lives: -1 }));
+      api.score(teams.map(t => answers[t.id] === p.culprit ? { id: t.id, points: 100 } : { id: t.id, lives: -1 }));
       const again = document.createElement('button');
       again.className = 'primary';
       again.textContent = 'Next case';

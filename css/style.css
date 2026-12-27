@@ -69,12 +69,26 @@ footer p{margin:0;padding:.6rem;display:flex;gap:.4rem;align-items:center}
 footer [aria-pressed=true]{background:var(--moon);color:var(--deep)}
 @media(max-width:600px){footer{position:static}footer div{flex-basis:45%}}
 
-.towers{--h:clamp(1.05rem,46vh/var(--tallest),3.6rem);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.5rem,2vw,2rem);height:calc(var(--h)*var(--tallest))}
+.towers{--h:clamp(1.3rem,3.9vh,3.6rem);display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.5rem,2vw,2rem);height:calc(var(--h)*10)}
 .tower{display:flex;flex-direction:column-reverse;justify-content:flex-start}
 .tower.target{cursor:pointer;background:var(--wall);border-radius:.4rem}
 .tower .base{order:-1;flex:none;min-height:0;height:var(--h);padding:0;border-radius:.2rem;background:var(--wall);border-color:var(--wall)}
 .target .base{background:var(--red);border-color:var(--red);color:var(--deep);font-weight:800}
-.block{flex:none;width:86%;min-height:0;height:var(--h);align-self:center;padding:0;border:2px solid var(--deep);border-radius:.3rem;background:var(--moon);color:var(--deep);font:400 calc(var(--h)*.68)/1 Gloock,Georgia,serif}
-.block.op{background:#5ed3c6;font:800 calc(var(--h)*.85)/1 Figtree,system-ui,sans-serif}
+.block{flex:none;width:86%;min-height:0;height:var(--h);align-self:center;padding:0;border:2px solid var(--deep);border-radius:.3rem;background:var(--moon);color:var(--deep);font:800 calc(var(--h)*.78)/1 Figtree,system-ui,sans-serif}
+.block.op{background:#5ed3c6}
 .block.held{background:var(--lamp);translate:0 calc(var(--h)*-.6)}
-.moves{align-self:center;font-weight:600}
+button.block:disabled{opacity:1}
+.block{cursor:pointer}.block:disabled{cursor:default}
+.tower.made{background:var(--wall);border-radius:.4rem}.made .base{background:var(--lamp);border-color:var(--lamp);color:var(--deep);font-weight:800;opacity:1}
+.base:disabled{opacity:1}
+.goal{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem 1.4rem}
+.goal h2{font-size:clamp(2.3rem,5vw,3.8rem)}.goal p{flex:1 1 16rem}
+.bids{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.3rem),1fr));gap:.6rem}
+.bids>div{border-top:.25rem solid var(--team);padding-top:.35rem;display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .4rem;align-items:center;text-align:center}
+.bids b{grid-column:1/-1;text-align:start;color:var(--team)}
+.bids output{font-weight:800;font-size:1.2rem}
+.bids button{min-width:44px;padding:0;font-size:1.3rem}
+.bids .now{background:var(--team)}.bids .now b,.bids .now output{color:var(--deep)}.bids .now{padding:.35rem .6rem}
+.bids .failed{opacity:.55}
+/* On a board, the way out sits in the corner so the game gets the height. */
+@media(min-width:801px){.page:has(.stage){position:relative}#leave{position:absolute;top:1.4rem;right:max(3vw,16px)}.stage>:first-child{padding-right:12rem}}
