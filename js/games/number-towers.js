@@ -7,7 +7,7 @@
   // Every goal within SEARCH moves is found, so the fewest moves is exact. Goals one move
   // longer than that are then hunted for, for at most HUNT_MS.
   const SHORTEST = 3, SEARCH = 5, PER_LENGTH = 4, HUNT_MS = 1000;
-  const MAX_GOAL = 100, MIN_HEIGHT = 2;
+  const MAX_GOAL = 100, MIN_HEIGHT = 2, MAX_HEIGHT = 8;
   const MAX_BID = 12, WIN = 100, BONUS = 50;
 
   const { move, total, readGoal, meets, search, probe, route } = NumberTowers;
@@ -70,7 +70,7 @@
         const faces = facesOf(b), result = await run(search(faces, SEARCH), wanted), goals = {};
         const suits = id => {
           const g = readGoal(id);
-          return g.total > 0 && g.total <= MAX_GOAL && g.height >= MIN_HEIGHT;
+          return g.total > 0 && g.total <= MAX_GOAL && g.height >= MIN_HEIGHT && g.height <= MAX_HEIGHT;
         };
         const entry = id => ({ id, ...readGoal(id), solution: route(faces, result, id), fewest: result.found.get(id).moves });
         for (let moves = SHORTEST; moves <= SEARCH; moves++) {

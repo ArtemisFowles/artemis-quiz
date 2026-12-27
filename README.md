@@ -24,7 +24,7 @@ The host can turn on **Tower values** to show each tower's current value. It is 
 - Goal made: 100 points, plus 50 for using the fewest possible moves. The board stays as they left it.
 - Goal missed: lose a lantern, the board goes back, and the next lowest bid tries.
 
-Before each question, `js/games/number-towers-solver.js` makes a pool of up to 16 goals, up to four each needing 3, 4, 5 and 6 moves, and one is picked at random. It checks everything within 5 moves of the current board, so the fewest moves is exact; a 6-move goal is one that check missed and a further random search reached. Goals go from 1 to 100. The blocks and limits are at the top of `js/games/number-towers.js`.
+Before each question, `js/games/number-towers-solver.js` makes a pool of up to 16 goals, up to four each needing 3, 4, 5 and 6 moves, and one is picked at random. It checks everything within 5 moves of the current board, so the fewest moves is exact; a 6-move goal is one that check missed and a further random search reached. Goals go from 1 to 100, in towers 2 to 8 blocks high. The blocks and limits are at the top of `js/games/number-towers.js`.
 
 ## Add a game
 
